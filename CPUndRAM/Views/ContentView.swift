@@ -8,42 +8,65 @@
 import SwiftUI
 
 struct ContentView: View {
-      var body: some View {
-            VStack(spacing:16){
-                  Text("CPU and RAM Usage")
-                        .font(.headline)
-                  VStack(alignment: .leading,spacing: 12){
-                        HStack {
-                              Image(systemName: "cpu")
-                                    .foregroundColor(.blue)
-                              Text("CPU Usage:")
-                              Spacer()
-                              Text("---%")
-                                    .fontWeight(.semibold)
-                        }
-                                        
-                        HStack {
-                              Image(systemName: "memorychip")
-                                    .foregroundColor(.purple)
-                              Text("RAM Usage:")
-                              Spacer()
-                              Text("--- GB")
-                                    .fontWeight(.semibold)
-                        }
-                  }
-                  .padding()
-                  .background(Color.gray.opacity(0.1))
-                  .cornerRadius(8)
-                        
-                  Divider()
-                  Button("Quit") {
-                        NSApplication.shared.terminate(nil)
-                  }
+    @EnvironmentObject private var monitor: SystemMonitor
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("System Usage")
+                .font(.headline)
+
+            UsageRow(
+                icon: "cpu",
+                tint: .blue,
+                title: "CPU",
+                valueText: monitor.cpuUsage.formatted(.percent.precision(.fractionLength(0))),
+                progress: monitor.cpuUsage
+            )
+
+            UsageRow(
+                icon: "memorychip",
+                tint: .purple,
+                title: "Memory",
+                valueText: "\(monitor.memoryUsedGB.formatted(.number.precision(.fractionLength(1)))) / \(monitor.memoryTotalGB.formatted(.number.precision(.fractionLength(0)))) GB",
+                progress: monitor.memoryUsage
+            )
+
+            Divider()
+
+            Button("Quit") {
+                NSApplication.shared.terminate(nil)
             }
-            .padding()
-      }
+            .keyboardShortcut("q")
+        }
+        .padding(16)
+        .frame(width: 240)
+    }
+}
+
+private struct UsageRow: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    let valueText: String
+    let progress: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label(title, systemImage: icon)
+                    .foregroundStyle(tint)
+                Spacer()
+                Text(valueText)
+                    .fontWeight(.semibold)
+                    .monospacedDigit()
+            }
+            ProgressView(value: progress)
+                .tint(tint)
+        }
+    }
 }
 
 #Preview {
     ContentView()
+        .environmentObject(SystemMonitor())
 }
